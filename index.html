@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Risk Pool Game — Learn Inventory Pooling</title>
+<style>
+  :root{
+    --bg:#f6f8fc; --card:#ffffff; --ink:#1b2333; --muted:#6c7689; --line:#e7ebf3;
+    --pool:#0ea5a3;        /* centralized / pooled — teal */
+    --pool-soft:#d7f5f2;
+    --solo:#f59e0b;        /* decentralized — amber */
+    --solo-soft:#fdeecd;
+    --primary:#6366f1;     /* actions — indigo */
+    --primary-soft:#e7e7fd;
+    --good:#10b981; --bad:#f43f5e;
+    --shadow:0 1px 2px rgba(20,30,60,.05), 0 8px 24px rgba(20,30,60,.06);
+    --r:16px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 18px 40px}
+  h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
+  h1{font-size:23px} h2{font-size:17px} h3{font-size:15px}
+  p{margin:.4em 0}
+  .muted{color:var(--muted)}
+  .pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px}
+
+  /* header */
+  header{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+  .logo{width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,var(--pool),var(--primary));
+    display:grid;place-items:center;color:#fff;font-size:22px;flex:none;box-shadow:var(--shadow)}
+  header .sub{font-size:13px;color:var(--muted)}
+
+  /* tabs */
+  .tabs{display:flex;gap:6px;background:#eef1f8;padding:5px;border-radius:14px;margin:0 0 16px;flex-wrap:wrap}
+  .tab{flex:1;min-width:120px;border:0;background:transparent;padding:10px 14px;border-radius:10px;font-size:14px;
+    font-weight:600;color:var(--muted);cursor:pointer;transition:.18s}
+  .tab.active{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
+  .tab:hover:not(.active){color:var(--ink)}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
+  .grid{display:grid;gap:14px}
+  .panel{display:none}
+  .panel.active{display:block;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* controls */
+  label.ctl{display:block;margin:16px 0 0}
+  label.ctl .lab{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:6px}
+  label.ctl .lab .val{color:var(--primary);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--primary);height:4px}
+  .hint{font-size:12px;color:var(--muted);margin-top:3px}
+
+  .presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .preset{border:1px solid var(--line);background:#fff;border-radius:11px;padding:10px 14px;cursor:pointer;
+    font-size:13px;font-weight:600;text-align:left;transition:.15s;flex:1;min-width:150px}
+  .preset:hover{border-color:var(--primary);background:var(--primary-soft)}
+  .preset small{display:block;font-weight:500;color:var(--muted);margin-top:2px;font-size:11px}
+
+  .btn{border:0;border-radius:12px;padding:12px 18px;font-size:14px;font-weight:700;cursor:pointer;transition:.15s}
+  .btn.primary{background:var(--primary);color:#fff}
+  .btn.primary:hover{background:#5254e0}
+  .btn.ghost{background:#eef1f8;color:var(--ink)}
+  .btn.ghost:hover{background:#e3e8f4}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+
+  /* supply chain diagram */
+  .systems{display:grid;gap:16px}
+  .sys{border-radius:var(--r);padding:16px 18px;border:1px solid var(--line);background:#fff}
+  .sys.pool{border-left:5px solid var(--pool)}
+  .sys.solo{border-left:5px solid var(--solo)}
+  .sys-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .sys-head .t{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px}
+  .dot{width:11px;height:11px;border-radius:50%}
+  .dot.pool{background:var(--pool)} .dot.solo{background:var(--solo)}
+  .chain{display:flex;align-items:center;gap:8px;overflow-x:auto;padding-bottom:6px}
+  .node{flex:none;min-width:84px;border-radius:12px;padding:10px;text-align:center;background:#f8fafc;border:1px solid var(--line)}
+  .node .nm{font-size:11px;color:var(--muted);font-weight:600}
+  .node .q{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px}
+  .node.wh{background:var(--pool-soft);border-color:#bfeae6}
+  .node.ret{background:#fff}
+  .node.ret.solo{background:var(--solo-soft);border-color:#f6e0b0}
+  .arrow{flex:none;color:var(--muted);font-size:14px;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .arrow .pl{font-size:10px;background:#eef1f8;border-radius:6px;padding:1px 6px;font-weight:700;font-variant-numeric:tabular-nums}
+  .retstack{display:flex;flex-direction:column;gap:6px}
+  .retstack .node{min-width:120px;display:flex;align-items:center;justify-content:space-between;text-align:left;padding:8px 12px}
+  .retstack .node .nm{font-size:11px}
+  .retstack .node .q{font-size:17px}
+  .dseq{font-size:11px;color:var(--bad);font-weight:700}
+
+  /* KPI */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;margin-top:4px}
+  .kpi{border-radius:12px;padding:10px 13px;border:1px solid var(--line);background:#fff}
+  .kpi .k{font-size:11.5px;color:var(--muted);font-weight:600}
+  .kpi .v{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px}
+  .kpi.pool{background:linear-gradient(180deg,var(--pool-soft),#fff)}
+  .kpi.solo{background:linear-gradient(180deg,var(--solo-soft),#fff)}
+  .delta{font-size:12px;font-weight:700}
+  .delta.up{color:var(--good)} .delta.down{color:var(--bad)}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  td.poolc{color:var(--pool);font-weight:700} td.soloc{color:var(--solo);font-weight:700}
+
+  /* formula */
+  .formula{background:#0f1729;color:#e6edf6;border-radius:13px;padding:16px 18px;font-size:15px;overflow-x:auto}
+  .formula .big{font-size:19px;font-variant-numeric:tabular-nums}
+  .formula .hl{color:#5eead4;font-weight:700}
+  .formula .hl2{color:#fcd34d;font-weight:700}
+  .fnote{font-size:12px;color:var(--muted);margin-top:8px}
+
+  .callout{border-radius:13px;padding:14px 16px;font-size:14px;border:1px solid var(--line);background:#fff}
+  .callout.win{background:#ecfdf5;border-color:#bbf7e0}
+  .callout.flat{background:#fff7ed;border-color:#fde6c8}
+
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .three{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
+  @media(max-width:820px){.two,.three{grid-template-columns:1fr}}
+  svg{display:block;max-width:100%}
+  /* compare tab — sensitivity small-multiples */
+  .charts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:780px){.charts{grid-template-columns:1fr}}
+  .chartcard{border:1px solid var(--line);border-radius:13px;padding:14px;background:#fff}
+  .chartcard .swept{font-size:10.5px;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:.05em}
+  .chartcard h3{font-size:14px;margin-top:2px}
+  .chartbox{height:150px;display:flex;align-items:center;justify-content:center;margin-top:6px}
+  .chartbox svg{height:100%;width:100%}
+  .take{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.45}
+  /* reserve fixed height so charts don't cause layout jumps when they render */
+  #profitChart,#rhoChart{height:170px}
+  #demandChart{height:140px}
+  #profitChart,#demandChart,#rhoChart{display:flex;align-items:center;justify-content:center}
+  #profitChart svg,#demandChart svg,#rhoChart svg{height:100%;width:100%}
+  #profitChart>p,#demandChart>p,#rhoChart>p{margin:0;text-align:center}
+  .legend{display:flex;gap:16px;font-size:12px;font-weight:600;flex-wrap:wrap;margin-top:8px}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .swatch{width:12px;height:12px;border-radius:3px}
+
+  /* header help button */
+  .help-btn{margin-left:auto;border:1px solid var(--line);background:#fff;border-radius:11px;padding:9px 14px;
+    font-size:13px;font-weight:600;cursor:pointer;color:var(--muted)}
+  .help-btn:hover{border-color:var(--primary);color:var(--primary)}
+
+  /* modal */
+  .overlay{position:fixed;inset:0;background:rgba(15,23,41,.55);backdrop-filter:blur(3px);
+    display:none;place-items:center;z-index:50;padding:20px}
+  .overlay.show{display:grid;animation:fade .2s ease}
+  .modal{background:#fff;border-radius:20px;max-width:460px;width:100%;padding:28px;box-shadow:0 20px 60px rgba(15,23,41,.3)}
+  .modal .step-dots{display:flex;gap:6px;margin-bottom:16px}
+  .modal .step-dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+  .modal .step-dots i.on{background:var(--primary);width:20px;border-radius:4px;transition:.2s}
+  .modal .emoji{font-size:34px}
+  .modal h2{margin-top:10px}
+  .modal p{color:var(--muted);font-size:14px;margin-top:8px}
+  .modal .nav{display:flex;justify-content:space-between;align-items:center;margin-top:22px}
+  .modal .skip{background:none;border:0;color:var(--muted);font-size:13px;cursor:pointer;font-weight:600}
+
+  /* missions strip */
+  .missions{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}
+  .mission{flex:1;min-width:160px;border:1px solid var(--line);border-radius:13px;padding:12px 14px;background:#fff;
+    cursor:pointer;transition:.15s;text-align:left}
+  .mission:hover{border-color:var(--primary);background:var(--primary-soft)}
+  .mission.active{border-color:var(--primary);background:var(--primary-soft);box-shadow:0 0 0 2px var(--primary-soft)}
+  .mission .mt{font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px}
+  .mission small{display:block;color:var(--muted);font-size:11.5px;margin-top:3px}
+  .mbar{height:7px;background:#eef1f8;border-radius:99px;overflow:hidden;margin-top:14px}
+  .mbar i{display:block;height:100%;background:var(--primary);border-radius:99px;transition:.3s;width:0}
+
+  /* scorecard */
+  .stars{font-size:30px;letter-spacing:4px;margin:6px 0}
+  .scoregrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+  .scoregrid .b{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+  .scoregrid .b .k{font-size:11px;color:var(--muted);font-weight:600}
+  .scoregrid .b .v{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+  .verdict-big{font-size:16px;font-weight:800;padding:8px 14px;border-radius:99px;display:inline-block}
+  .verdict-big.pass{background:#ecfdf5;color:#047857}
+  .verdict-big.fail{background:#fff1f2;color:#be123c}
+
+  /* predict options */
+  .predict-opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;
+    padding:13px 15px;margin-top:9px;cursor:pointer;font-size:14px;font-weight:600;transition:.15s}
+  .predict-opt:hover{border-color:var(--primary);background:var(--primary-soft)}
+  .pred-result{font-size:13px;font-weight:700;padding:8px 12px;border-radius:10px;margin-top:12px}
+  .pred-result.ok{background:#ecfdf5;color:#047857}
+  .pred-result.no{background:#fff7ed;color:#b45309}
+
+  /* share scenario box */
+  .share{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+  .share .link{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:12px;
+    font-family:ui-monospace,monospace;color:var(--muted);background:#f8fafc;margin-top:8px}
+  .name-in{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:11px;font-size:15px;margin-top:6px}
+
+  /* print: show only the scorecard as a clean certificate */
+  .print-only{display:none}
+  @media print{
+    body *{visibility:hidden!important}
+    #printCard, #printCard *{visibility:visible!important}
+    #printCard{position:absolute;inset:0;margin:0;box-shadow:none;border:0;padding:30px 40px}
+    .overlay{position:static;background:none;display:block;backdrop-filter:none}
+    #scoreClose,#scoreRetry,#scorePrint{display:none!important}
+    .print-only{display:block}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">🎯</div>
+    <div>
+      <h1>The Risk Pool Game</h1>
+      <div class="sub">An interactive lesson in inventory <b>pooling</b> — for supply chain students</div>
+    </div>
+    <button class="help-btn" id="helpBtn">？ How it works</button>
+  </header>
+
+  <!-- walkthrough -->
+  <div class="overlay" id="tour">
+    <div class="modal">
+      <div class="step-dots" id="tourDots"></div>
+      <div class="emoji" id="tourEmoji">🎯</div>
+      <h2 id="tourTitle"></h2>
+      <p id="tourBody"></p>
+      <div class="nav">
+        <button class="skip" id="tourSkip">Skip</button>
+        <div style="display:flex;gap:8px">
+          <button class="btn ghost" id="tourBack">Back</button>
+          <button class="btn primary" id="tourNext">Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- predict-first -->
+  <div class="overlay" id="predict">
+    <div class="modal">
+      <div class="emoji">🔮</div>
+      <h2 id="predTitle"></h2>
+      <p id="predQ"></p>
+      <div id="predOpts"></div>
+      <div class="nav"><button class="skip" id="predSkip">Skip prediction</button><span></span></div>
+    </div>
+  </div>
+
+  <!-- scorecard -->
+  <div class="overlay" id="score">
+    <div class="modal" id="printCard">
+      <div class="print-only" style="font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.05em;text-transform:uppercase">The Risk Pool Game · Mission Scorecard</div>
+      <div class="emoji" id="scoreEmoji">🏁</div>
+      <h2 id="scoreTitle">Mission complete</h2>
+      <div id="scoreVerdict" style="margin-top:10px"></div>
+      <div class="stars" id="scoreStars"></div>
+      <div class="scoregrid" id="scoreGrid"></div>
+      <div id="scorePred"></div>
+      <p id="scoreLesson" style="margin-top:14px"></p>
+      <label style="font-size:12px;font-weight:600;color:var(--muted);display:block;margin-top:16px">Student name (for submission)
+        <input class="name-in" id="studentName" placeholder="Type your name…"></label>
+      <div class="print-only" id="stampLine" style="font-size:12px;color:var(--muted);margin-top:10px"></div>
+      <div class="print-only" style="font-size:11px;color:var(--muted);margin-top:14px;border-top:1px solid var(--line);padding-top:8px">The Risk Pool Game · Developed by Prof. Kedar Pandurang Joshi, Great Lakes Institute of Management, Chennai</div>
+      <div class="nav">
+        <button class="skip" id="scoreClose">Keep playing</button>
+        <div style="display:flex;gap:8px">
+          <button class="btn ghost" id="scorePrint">🖨 Print / Save PDF</button>
+          <button class="btn primary" id="scoreRetry">Another mission</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="setup">1 · Set Conditions</button>
+    <button class="tab" data-tab="play">2 · Play the Game</button>
+    <button class="tab" data-tab="insights">3 · Insights &amp; Math</button>
+    <button class="tab" data-tab="compare">4 · Compare Scenarios</button>
+  </div>
+
+  <!-- ============ SETUP ============ -->
+  <section class="panel active" id="setup">
+    <div class="three">
+      <div class="card">
+        <h2>Demand conditions</h2>
+        <p class="muted" style="font-size:13px">You manage two supply chains side by side, facing the <b>same</b> demand. The
+        <span style="color:var(--pool);font-weight:700">centralized</span> system pools all inventory in one warehouse; the
+        <span style="color:var(--solo);font-weight:700">decentralized</span> system stocks each retailer separately. Tune the
+        conditions, then play.</p>
+
+        <label class="ctl"><span class="lab">Retailers being pooled (n)<span class="val" id="vN">3</span></span>
+          <input type="range" id="N" min="2" max="6" step="1" value="3"></label>
+        <div class="hint">More locations pooled → bigger benefit (the √n law).</div>
+
+        <label class="ctl"><span class="lab">Mean demand per retailer (μ)<span class="val" id="vMu">100</span></span>
+          <input type="range" id="MU" min="40" max="200" step="5" value="100"></label>
+
+        <label class="ctl"><span class="lab">Demand variability — std dev (σ)<span class="val" id="vSig">40</span></span>
+          <input type="range" id="SIG" min="5" max="100" step="5" value="40"></label>
+        <div class="hint" id="cvHint">Coefficient of variation (σ/μ) = 0.40</div>
+
+        <label class="ctl"><span class="lab">Demand correlation between retailers (ρ)<span class="val" id="vRho">0.0</span></span>
+          <input type="range" id="RHO" min="-1" max="1" step="0.1" value="0"></label>
+        <div class="hint" id="rhoHint">Independent demand — moderate pooling benefit.</div>
+
+        <h3 style="margin-top:22px">Try a scenario</h3>
+        <div class="presets">
+          <button class="preset" data-preset="indep">Independent demand<small>ρ = 0 · the classic case</small></button>
+          <button class="preset" data-preset="neg">Negatively correlated<small>ρ = −0.8 · pooling shines</small></button>
+          <button class="preset" data-preset="pos">Positively correlated<small>ρ = +0.8 · pooling barely helps</small></button>
+          <button class="preset" data-preset="vol">High variability<small>σ/μ = 0.7 · risk everywhere</small></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Economics &amp; policy</h2>
+        <label class="ctl"><span class="lab">Selling price / unit<span class="val" id="vPrice">$20</span></span>
+          <input type="range" id="PRICE" min="5" max="40" step="1" value="20"></label>
+        <label class="ctl"><span class="lab">Unit cost (COGS)<span class="val" id="vCost">$10</span></span>
+          <input type="range" id="COST" min="2" max="30" step="1" value="10"></label>
+        <label class="ctl"><span class="lab">Holding cost / unit / period<span class="val" id="vHold">$1.0</span></span>
+          <input type="range" id="HOLD" min="0.2" max="4" step="0.1" value="1"></label>
+        <label class="ctl"><span class="lab">Lead time (periods)<span class="val" id="vLead">2</span></span>
+          <input type="range" id="LEAD" min="1" max="4" step="1" value="2"></label>
+        <label class="ctl"><span class="lab">Target service level (fill rate)<span class="val" id="vSvc">95%</span></span>
+          <input type="range" id="SVC" min="70" max="99" step="1" value="95"></label>
+        <div class="hint">Sets the safety factor z used by the suggested order-up-to policy. z = <b id="zVal">1.64</b></div>
+
+        <div class="callout" style="margin-top:18px">
+          <b>How a round works</b>
+          <ol style="margin:.4em 0 0;padding-left:18px;font-size:13px" class="muted">
+            <li>Inventory in transit advances one period.</li>
+            <li>Demand is realized; you sell what you have. <b>Unmet demand is lost.</b></li>
+            <li>You place replenishment orders (defaults suggested).</li>
+            <li>Holding cost, revenue &amp; profit are tallied.</li>
+          </ol>
+        </div>
+        <div class="btnrow">
+          <button class="btn primary" id="toPlay">Start the game →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PLAY ============ -->
+  <section class="panel" id="play">
+    <div class="card" style="margin-bottom:18px">
+      <div class="sys-head" style="margin-bottom:10px">
+        <h3>🎮 Missions <span class="muted" style="font-weight:500">— pick one, or just free-play below</span></h3>
+        <div id="missionStatus" class="muted" style="font-size:13px"></div>
+      </div>
+      <div class="missions" id="missions"></div>
+      <div class="mbar" id="missionBar" style="display:none"><i></i></div>
+    </div>
+    <div class="three">
+      <div class="grid">
+        <div class="card">
+          <div class="sys-head" style="margin-bottom:4px">
+            <h2>Period <span id="period">0</span></h2>
+            <div id="lastDemand" class="muted" style="font-size:13px"></div>
+          </div>
+
+          <div class="systems" style="margin-top:14px">
+            <!-- centralized -->
+            <div class="sys pool">
+              <div class="sys-head">
+                <div class="t"><span class="dot pool"></span> Centralized — one pooled warehouse</div>
+                <div class="muted" style="font-size:12px">serves all retailers from shared stock</div>
+              </div>
+              <div class="chain" id="chainPool"></div>
+            </div>
+            <!-- decentralized -->
+            <div class="sys solo">
+              <div class="sys-head">
+                <div class="t"><span class="dot solo"></span> Decentralized — separate stock per retailer</div>
+                <div class="muted" style="font-size:12px">each retailer orders on its own</div>
+              </div>
+              <div class="chain" id="chainSolo"></div>
+            </div>
+          </div>
+
+          <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px">
+            <h3>Demand at each retailer <span class="muted" style="font-weight:500;font-size:13px">— watch them offset</span></h3>
+            <div id="demandChart" style="margin-top:8px"></div>
+            <div class="legend" id="demandLegend"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Your replenishment orders</h3>
+          <p class="muted" style="font-size:13px;margin-top:2px">Defaults follow an order-up-to policy at your target service level. Edit if you want to experiment, then advance.</p>
+          <div id="orderBox" class="grid" style="margin-top:12px"></div>
+          <div class="btnrow">
+            <button class="btn primary" id="playRound">▶ Play 1 period</button>
+            <button class="btn ghost" id="ff10">⏩ Auto-play 10</button>
+            <button class="btn ghost" id="ff50">⏩ Auto-play 50</button>
+            <button class="btn ghost" id="reset">↺ Reset game</button>
+          </div>
+          <label class="ctl" style="margin-top:14px;display:flex;align-items:center;gap:8px">
+            <input type="checkbox" id="autoOrders" checked style="width:auto;accent-color:var(--primary)">
+            <span style="font-size:13px;font-weight:600">Auto-use suggested orders (just click play)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h3>Scoreboard</h3>
+          <div class="kpis" id="kpis"></div>
+          <div id="verdict" class="callout" style="margin-top:14px;display:none"></div>
+        </div>
+        <div class="card">
+          <h3>Cumulative profit</h3>
+          <div id="profitChart"></div>
+          <div class="legend">
+            <span><span class="swatch" style="background:var(--pool)"></span>Centralized</span>
+            <span><span class="swatch" style="background:var(--solo)"></span>Decentralized</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ INSIGHTS ============ -->
+  <section class="panel" id="insights">
+    <div class="two">
+      <div class="card">
+        <h2>Why pooling works — the safety stock math</h2>
+        <p class="muted" style="font-size:14px">Safety stock protects against demand variability over the lead time. For a target service level it is:</p>
+        <div class="formula"><span class="big">Safety stock = <span class="hl">z</span> · <span class="hl2">σ</span> · √<span style="color:#93c5fd">L</span></span>
+          <div class="fnote">z = safety factor from service level · σ = demand std dev · L = lead time</div></div>
+
+        <p style="margin-top:16px">When you <b>pool</b> n retailers, you don't add their standard deviations — you add their <b>variances</b>. The pooled demand's std dev is:</p>
+        <div class="formula"><span class="big"><span class="hl2">σ</span><sub>pooled</sub> = σ · √( <span class="hl">n</span> + n(n−1)·<span style="color:#f9a8d4">ρ</span> )</span></div>
+
+        <div class="grid" style="margin-top:16px;gap:10px">
+          <div class="callout"><b>ρ = 0 (independent):</b> σ<sub>pooled</sub> = σ√n. Pooled safety stock is only <b>1/√n</b> of the combined separate stock — the famous <b>square-root law</b>.</div>
+          <div class="callout flat"><b>ρ = +1 (move together):</b> σ<sub>pooled</sub> = σ·n. No cancellation — pooling saves <b>nothing</b>.</div>
+          <div class="callout win"><b>ρ &lt; 0 (offset each other):</b> σ<sub>pooled</sub> shrinks below σ√n — pooling is <b>most</b> powerful.</div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h3>Safety stock at your current settings</h3>
+          <table id="ssTable"></table>
+          <p class="fnote" id="ssSummary" style="margin-top:10px"></p>
+        </div>
+        <div class="card">
+          <h3>Pooling benefit vs. correlation</h3>
+          <p class="muted" style="font-size:13px;margin-top:0">% inventory saved by pooling, as ρ sweeps −1 → +1 (your n, σ). The dot marks your current ρ.</p>
+          <div id="rhoChart"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ COMPARE ============ -->
+  <section class="panel" id="compare">
+    <div class="card">
+      <div class="sys-head" style="margin-bottom:6px">
+        <h2>Compare scenarios</h2>
+        <div class="muted" id="cmpSummary" style="font-size:12.5px"></div>
+      </div>
+      <p class="muted" style="font-size:13px;margin-top:0">Each graph sweeps <b>one</b> parameter from your <b>Set Conditions</b> while holding the rest fixed — the dot (or dashed line) marks your current setting. In the two-line charts, <b style="color:var(--pool)">teal = pooled</b> (centralized) and <b style="color:var(--solo)">amber = separate</b> (decentralized). Adjust Tab 1 and return to refresh. <span class="hint">Price and unit cost scale total profit but don't change the inventory comparison, so they aren't swept here — holding cost, lead time and service level are.</span></p>
+      <div class="charts" id="charts" style="margin-top:14px"></div>
+    </div>
+  </section>
+
+  <footer style="text-align:center;margin-top:34px;padding-top:20px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:13px">
+    Developed by <b style="color:var(--ink)">Prof. Kedar Pandurang Joshi</b><br>
+    Great Lakes Institute of Management, Chennai
+  </footer>
+</div>
+
+<script>
+/* ---------------- state ---------------- */
+const S = {
+  N:3, mu:100, sigma:40, rho:0,
+  price:20, cost:10, hold:1, lead:2, svc:95
+};
+
+/* ---- math helpers ---- */
+// standard normal via Box-Muller
+function randn(){ let u=0,v=0; while(!u)u=Math.random(); while(!v)v=Math.random();
+  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+// inverse normal CDF (Acklam) -> z for a probability
+function invNorm(p){
+  const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239];
+  const b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572];
+  const c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783];
+  const d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416];
+  const pl=0.02425, ph=1-pl; let q,r;
+  if(p<pl){q=Math.sqrt(-2*Math.log(p));return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+  if(p<=ph){q=p-0.5;r=q*q;return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);}
+  q=Math.sqrt(-2*Math.log(1-p));return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+}
+const z = ()=> invNorm(S.svc/100);
+// pooled sigma with clamping for feasible negative correlation
+function sigmaPooled(){
+  const n=S.N, rho=Math.max(S.rho, -1/(n-1)+1e-9); // feasible floor
+  const varTot = n*S.sigma*S.sigma*(1+(n-1)*rho);
+  return Math.sqrt(Math.max(0,varTot));
+}
+// correlated demand draws (truncated at 0)
+function drawDemand(){
+  const n=S.N, rho=S.rho;
+  const common=randn();
+  let out=[];
+  if(rho>=0){
+    const a=Math.sqrt(rho), b=Math.sqrt(1-rho);
+    for(let i=0;i<n;i++) out.push(S.mu + S.sigma*(a*common + b*randn()));
+  } else {
+    // alternate the shared shock's sign so retailers offset each other (negative correlation)
+    const f=Math.sqrt(-rho);
+    for(let i=0;i<n;i++){
+      const sign=(i%2===0)?1:-1;
+      out.push(S.mu + S.sigma*(sign*f*common + Math.sqrt(1-f*f)*randn()));
+    }
+  }
+  return out.map(d=>Math.max(0,Math.round(d)));
+}
+
+/* ---------------- game engine ---------------- */
+let G=null;
+// base-stock / order-up-to level: cover mean demand over the protection interval (L+1) plus safety stock
+function orderUpTo(mean, sigma){ return Math.round(mean*(S.lead+1) + z()*sigma*Math.sqrt(S.lead+1)); }
+function newGame(){
+  const L=S.lead;
+  // pipelines hold orders arriving in future periods; index 0 = arrives next advance
+  const blankPipe=()=>Array(L).fill(0);
+  G={
+    period:0,
+    // decentralized: per retailer — start near steady state
+    sInv:Array(S.N).fill(Math.round(S.mu*1.2)),
+    sPipe:Array.from({length:S.N},()=>blankPipe().map(()=>S.mu)),
+    // centralized: single pooled warehouse facing aggregate demand
+    cInv: Math.round(S.mu*S.N),
+    cPipe: blankPipe().map(()=>S.mu*S.N),
+    // running totals
+    cProfit:0,sProfit:0, cDemand:0,sDemand:0, cMet:0,sMet:0,
+    cInvSum:0,sInvSum:0,
+    hist:[], dHist:[], lastD:null
+  };
+  scoreShown=false;
+  render();
+}
+function suggestedOrders(){
+  const Sc=orderUpTo(S.mu*S.N, sigmaPooled());  // centralized: aggregate mean + pooled sigma
+  const Sd=orderUpTo(S.mu, S.sigma);            // each retailer: own mean + own sigma
+  // inventory position = on hand + in pipeline
+  const cIP=G.cInv + G.cPipe.reduce((a,b)=>a+b,0);
+  const cOrder=Math.max(0, Sc - cIP);
+  const sOrders=G.sInv.map((inv,i)=>{
+    const ip=inv + G.sPipe[i].reduce((a,b)=>a+b,0);
+    return Math.max(0, Sd - ip);
+  });
+  return {cOrder, sOrders};
+}
+function step(orders){
+  // 1. advance pipelines (front arrives)
+  const cArr=G.cPipe.shift(); G.cInv+=cArr; G.cPipe.push(0);
+  for(let i=0;i<S.N;i++){ const a=G.sPipe[i].shift(); G.sInv[i]+=a; G.sPipe[i].push(0); }
+
+  // 2. demand
+  const d=drawDemand(); const D=d.reduce((a,b)=>a+b,0); G.lastD=d; G.dHist.push(d);
+  // centralized sells from pooled stock against aggregate demand
+  const cSold=Math.min(G.cInv, D); G.cInv-=cSold;
+  // decentralized sells per retailer
+  let sSold=0; for(let i=0;i<S.N;i++){ const s=Math.min(G.sInv[i],d[i]); G.sInv[i]-=s; sSold+=s; }
+
+  G.cDemand+=D; G.sDemand+=D; G.cMet+=cSold; G.sMet+=sSold;
+
+  // 3. place orders into pipeline (arrive after lead time)
+  G.cPipe[G.cPipe.length-1]+=orders.cOrder;
+  for(let i=0;i<S.N;i++) G.sPipe[i][G.sPipe[i].length-1]+=orders.sOrders[i];
+
+  // 4. economics
+  const margin=S.price-S.cost;
+  const cHold=G.cInv*S.hold;
+  const sHoldInv=G.sInv.reduce((a,b)=>a+b,0); const sHold=sHoldInv*S.hold;
+  G.cProfit += cSold*margin - cHold;
+  G.sProfit += sSold*margin - sHold;
+  G.cInvSum += G.cInv; G.sInvSum += sHoldInv;
+
+  G.period++;
+  G.hist.push({p:G.period,c:G.cProfit,s:G.sProfit});
+}
+function playOne(){
+  let orders;
+  if(document.getElementById('autoOrders').checked){
+    orders=suggestedOrders();
+  } else {
+    const cOrder=Math.max(0,parseInt(document.getElementById('cOrderInput').value)||0);
+    const sOrders=[]; for(let i=0;i<S.N;i++) sOrders.push(Math.max(0,parseInt(document.getElementById('sOrder'+i).value)||0));
+    orders={cOrder,sOrders};
+  }
+  step(orders); render();
+}
+function fastForward(k){ for(let i=0;i<k;i++) step(suggestedOrders()); render(); }
+
+/* ---------------- rendering ---------------- */
+function num(x){return Math.round(x).toLocaleString();}
+function money(x){return (x<0?'-$':'$')+Math.abs(Math.round(x)).toLocaleString();}
+
+function render(){
+  renderChains(); renderOrders(); renderKPIs(); renderProfitChart(); renderDemandChart(); renderMissionProgress();
+  document.getElementById('period').textContent=G.period;
+  if(G.lastD){
+    document.getElementById('lastDemand').innerHTML='Last demand: '+G.lastD.map(x=>'<b>'+x+'</b>').join(' · ')+' (total '+G.lastD.reduce((a,b)=>a+b,0)+')';
+  }
+}
+function pipeStr(pipe){ return pipe.map(x=>num(x)).join(' → '); }
+function renderChains(){
+  // centralized: supplier -> [pipe] -> warehouse -> retailers
+  const cInTransit=G.cPipe.reduce((a,b)=>a+b,0);
+  document.getElementById('chainPool').innerHTML=`
+    <div class="node"><div class="nm">Supplier</div><div class="q">∞</div></div>
+    <div class="arrow"><span>→</span><span class="pl">${num(cInTransit)} in transit</span></div>
+    <div class="node wh"><div class="nm">Pooled warehouse</div><div class="q">${num(G.cInv)}</div></div>
+    <div class="arrow"><span>⇉</span><span class="pl">serves all</span></div>
+    <div class="node"><div class="nm">${S.N} retailers</div><div class="q">${S.N}</div></div>`;
+  // decentralized: supplier -> each retailer
+  let rows='';
+  for(let i=0;i<S.N;i++){
+    const it=G.sPipe[i].reduce((a,b)=>a+b,0);
+    rows+=`<div class="node ret solo"><div><div class="nm">Retailer ${i+1}</div><div class="q">${num(G.sInv[i])}</div></div>
+      <div class="muted" style="font-size:10px;text-align:right">${num(it)}<br>in transit</div></div>`;
+  }
+  document.getElementById('chainSolo').innerHTML=`
+    <div class="node"><div class="nm">Supplier</div><div class="q">∞</div></div>
+    <div class="arrow"><span>⇉</span><span class="pl">direct</span></div>
+    <div class="retstack">${rows}</div>`;
+}
+function renderOrders(){
+  const sug=suggestedOrders();
+  const auto=document.getElementById('autoOrders').checked;
+  let html=`<div class="two" style="gap:14px">
+    <div>
+      <div class="pill" style="background:var(--pool-soft);color:#0d8c8a">Centralized — warehouse order</div>
+      <input type="number" id="cOrderInput" value="${sug.cOrder}" ${auto?'disabled':''}
+        style="width:100%;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:16px;font-weight:700">
+    </div>
+    <div>
+      <div class="pill" style="background:var(--solo-soft);color:#b9760a">Decentralized — each retailer</div>
+      <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">`;
+  for(let i=0;i<S.N;i++){
+    html+=`<input type="number" id="sOrder${i}" value="${sug.sOrders[i]}" ${auto?'disabled':''} title="Retailer ${i+1}"
+      style="flex:1;min-width:60px;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:15px;font-weight:700">`;
+  }
+  html+=`</div></div></div>`;
+  document.getElementById('orderBox').innerHTML=html;
+}
+function renderKPIs(){
+  const cFill=G.cDemand?G.cMet/G.cDemand*100:0;
+  const sFill=G.sDemand?G.sMet/G.sDemand*100:0;
+  const cAvgInv=G.period?G.cInvSum/G.period:0;
+  const sAvgInv=G.period?G.sInvSum/G.period:0;
+  const profitGap=G.sProfit?((G.cProfit-G.sProfit)/Math.abs(G.sProfit)*100):0;
+  const invSave=sAvgInv?((sAvgInv-cAvgInv)/sAvgInv*100):0;
+  document.getElementById('kpis').innerHTML=`
+    <div class="kpi pool"><div class="k">Centralized profit</div><div class="v" style="color:var(--pool)">${money(G.cProfit)}</div></div>
+    <div class="kpi solo"><div class="k">Decentralized profit</div><div class="v" style="color:var(--solo)">${money(G.sProfit)}</div></div>
+    <div class="kpi"><div class="k">Profit advantage (pooling)</div><div class="v ${profitGap>=0?'':''}" style="color:${profitGap>=0?'var(--good)':'var(--bad)'}">${profitGap>=0?'+':''}${profitGap.toFixed(0)}%</div></div>
+    <div class="kpi"><div class="k">Avg inventory held</div><div class="v">${num(cAvgInv)} <span class="muted" style="font-size:13px">vs ${num(sAvgInv)}</span></div></div>
+    <div class="kpi"><div class="k">Inventory saved by pooling</div><div class="v" style="color:var(--good)">${invSave>=0?'−'+invSave.toFixed(0):'+'+(-invSave).toFixed(0)}%</div></div>
+    <div class="kpi"><div class="k">Fill rate</div><div class="v">${cFill.toFixed(0)}% <span class="muted" style="font-size:13px">vs ${sFill.toFixed(0)}%</span></div></div>`;
+  // verdict
+  if(G.period>=10){
+    const v=document.getElementById('verdict'); v.style.display='block';
+    if(profitGap>=4){ v.className='callout win';
+      v.innerHTML=`<b>Pooling is winning.</b> The centralized system earns <b>${profitGap.toFixed(0)}%</b> more profit while holding <b>${invSave.toFixed(0)}%</b> less inventory — same demand, less risk. At ρ=${S.rho.toFixed(1)} the demands offset enough that one warehouse covers all.`;
+    } else { v.className='callout flat';
+      v.innerHTML=`<b>Pooling barely helps here.</b> The profit gap is only <b>${profitGap.toFixed(0)}%</b>. With ρ=${S.rho.toFixed(1)} the retailers' demand moves together, so there's little to cancel out — pooling can't reduce much risk. Try lowering correlation in <b>Set Conditions</b>.`;
+    }
+  }
+}
+function renderProfitChart(){
+  const W=380,H=180,pad=30; const h=G.hist;
+  if(h.length<2){ document.getElementById('profitChart').innerHTML='<p class="muted" style="font-size:13px">Play a few periods to see the curves diverge…</p>'; return;}
+  const xs=h.map(d=>d.p); const all=h.flatMap(d=>[d.c,d.s]);
+  const minY=Math.min(0,...all), maxY=Math.max(...all,1);
+  const sx=p=>pad+(p-xs[0])/(Math.max(1,xs[xs.length-1]-xs[0]))*(W-pad-8);
+  const sy=v=>H-pad-(v-minY)/(maxY-minY||1)*(H-pad-10);
+  const line=(key,col)=>'<polyline fill="none" stroke="'+col+'" stroke-width="2.5" points="'+h.map(d=>sx(d.p)+','+sy(d[key])).join(' ')+'"/>';
+  const zeroY=sy(0);
+  document.getElementById('profitChart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%">
+    <line x1="${pad}" y1="${zeroY}" x2="${W-8}" y2="${zeroY}" stroke="#e7ebf3"/>
+    ${line('s','var(--solo)')}${line('c','var(--pool)')}
+    <text x="${pad}" y="${H-6}" font-size="10" fill="#6c7689">P${xs[0]}</text>
+    <text x="${W-8}" y="${H-6}" font-size="10" fill="#6c7689" text-anchor="end">P${xs[xs.length-1]}</text>
+    <text x="2" y="${sy(maxY)+4}" font-size="10" fill="#6c7689">${money(maxY)}</text>
+  </svg>`;
+}
+
+const RET_COLORS=['#6366f1','#0ea5a3','#f59e0b','#ec4899','#8b5cf6','#06b6d4'];
+function renderDemandChart(){
+  const el=document.getElementById('demandChart'), lg=document.getElementById('demandLegend');
+  const h=G.dHist.slice(-20);
+  if(h.length<2){ el.innerHTML='<p class="muted" style="font-size:13px">Play a few periods to see each retailer\'s demand…</p>'; lg.innerHTML=''; return; }
+  const W=560,H=160,pad=26;
+  const totals=h.map(r=>r.reduce((a,b)=>a+b,0));
+  const maxY=Math.max(...totals,...h.flat(),1);
+  const sx=i=>pad+i/(h.length-1)*(W-pad-8);
+  const sy=v=>H-pad-(v/maxY)*(H-pad-12);
+  let svg='';
+  for(let r=0;r<S.N;r++){
+    const pts=h.map((row,i)=>sx(i)+','+sy(row[r])).join(' ');
+    svg+=`<polyline fill="none" stroke="${RET_COLORS[r%6]}" stroke-width="2" opacity=".9" points="${pts}"/>`;
+  }
+  const tpts=h.map((row,i)=>sx(i)+','+sy(totals[i])).join(' ');
+  svg+=`<polyline fill="none" stroke="#1b2333" stroke-width="3" stroke-dasharray="2 3" points="${tpts}"/>`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%">
+    <line x1="${pad}" y1="${H-pad}" x2="${W-8}" y2="${H-pad}" stroke="#e7ebf3"/>
+    ${svg}
+    <text x="2" y="${sy(maxY)+4}" font-size="10" fill="#6c7689">${Math.round(maxY)}</text>
+    <text x="${W-8}" y="${H-8}" font-size="10" fill="#6c7689" text-anchor="end">last ${h.length} periods</text></svg>`;
+  let leg=''; for(let r=0;r<S.N;r++) leg+=`<span><span class="swatch" style="background:${RET_COLORS[r%6]}"></span>Retailer ${r+1}</span>`;
+  leg+=`<span><span class="swatch" style="background:#1b2333"></span>Total (pooled)</span>`;
+  lg.innerHTML=leg;
+}
+
+/* ---------------- missions / challenge mode ---------------- */
+const MISSIONS=[
+  {id:'indep', emoji:'🎲', name:'The √n surprise', goalText:'Pool 3 independent retailers for 30 periods. Target: cut inventory ≥ 25% at ≥ 92% fill.',
+   cond:{N:3,sigma:40,rho:0,mu:100}, horizon:30, test:s=>s.invSave>=25 && s.cFill>=92,
+   predQ:'Three stores, demand totally independent. How much inventory will one pooled warehouse save vs. stocking each store?',
+   predOpts:[{k:'a',label:'Almost nothing'},{k:'b',label:'Around a third (correct)'},{k:'c',label:'Nearly all of it'}], correct:'b',
+   lesson:'With independent demand, pooled safety stock is ~1/√n of separate stock — pooling cut inventory sharply with no loss of service.'},
+  {id:'neg', emoji:'⚖️', name:'When demand cancels out', goalText:'Pool 3 negatively-correlated retailers. Target: cut inventory ≥ 50%.',
+   cond:{N:3,sigma:45,rho:-0.8,mu:100}, horizon:30, test:s=>s.invSave>=50,
+   predQ:'These stores are negatively correlated — when one is high, another tends to be low. How much will pooling save?',
+   predOpts:[{k:'a',label:'Very little'},{k:'b',label:'A moderate amount'},{k:'c',label:'A lot — over half (correct)'}], correct:'c',
+   lesson:'Negative correlation means one retailer is high exactly when another is low. The pooled warehouse needs very little safety stock — the biggest pooling win.'},
+  {id:'pos', emoji:'🔗', name:'The pooling trap', goalText:'Demand here is positively correlated. Predict, then run 30 periods. Can pooling still save ≥ 20%?',
+   cond:{N:3,sigma:45,rho:0.85,mu:100}, horizon:30, test:s=>s.invSave>=20,
+   predQ:'Here demand is strongly positively correlated — stores rise and fall together. Can pooling still cut a lot of inventory?',
+   predOpts:[{k:'a',label:'Yes, a lot'},{k:'b',label:'A moderate amount'},{k:'c',label:'Barely anything (correct)'}], correct:'c',
+   lesson:'Hard to pass on purpose — and that IS the lesson. When demand moves together there is nothing to cancel, so pooling saves almost nothing. Centralizing is not always worth it.'},
+  {id:'many', emoji:'🏬', name:'Scale it up', goalText:'Pool 6 independent retailers for 30 periods. Target: cut inventory ≥ 40%.',
+   cond:{N:6,sigma:40,rho:0,mu:100}, horizon:30, test:s=>s.invSave>=40,
+   predQ:'Pooling 6 independent stores instead of 3. Compared to the 3-store case, the % inventory saved will be…',
+   predOpts:[{k:'a',label:'Smaller'},{k:'b',label:'About the same'},{k:'c',label:'Bigger (correct)'}], correct:'c',
+   lesson:'More locations pooled → bigger benefit. At n=6 independent, pooled stock is ~1/√6 ≈ 41% of separate stock.'}
+];
+let userPrediction=null, pendingMission=null;
+let activeMission=null;
+function missionStats(){
+  const cFill=G.cDemand?G.cMet/G.cDemand*100:0;
+  const cAvgInv=G.period?G.cInvSum/G.period:0, sAvgInv=G.period?G.sInvSum/G.period:0;
+  const invSave=sAvgInv?(sAvgInv-cAvgInv)/sAvgInv*100:0;
+  const profitAdv=G.sProfit?((G.cProfit-G.sProfit)/Math.abs(G.sProfit))*100:0;
+  return {cFill, invSave, profitAdv, cAvgInv, sAvgInv};
+}
+function renderMissions(){
+  document.getElementById('missions').innerHTML=MISSIONS.map(m=>
+    `<button class="mission ${activeMission&&activeMission.id===m.id?'active':''}" data-m="${m.id}">
+      <div class="mt">${m.emoji} ${m.name}</div><small>${m.goalText}</small></button>`).join('');
+  document.querySelectorAll('.mission').forEach(b=>b.addEventListener('click',()=>startMission(b.dataset.m)));
+}
+function startMission(id){
+  const m=MISSIONS.find(x=>x.id===id);
+  // predict-first: ask the student to guess before they play
+  userPrediction=null; pendingMission=id;
+  document.getElementById('predTitle').textContent=m.emoji+' '+m.name;
+  document.getElementById('predQ').textContent=m.predQ;
+  document.getElementById('predOpts').innerHTML=m.predOpts.map(o=>
+    `<button class="predict-opt" data-k="${o.k}">${o.label.replace(' (correct)','')}</button>`).join('');
+  document.querySelectorAll('#predOpts .predict-opt').forEach(b=>b.addEventListener('click',()=>{
+    userPrediction=b.dataset.k; document.getElementById('predict').classList.remove('show'); launchMission(id);
+  }));
+  document.getElementById('predict').classList.add('show');
+}
+function launchMission(id){
+  activeMission=MISSIONS.find(m=>m.id===id);
+  Object.assign(S, activeMission.cond);
+  // sync setup sliders so the Conditions tab reflects the mission
+  document.getElementById('N').value=S.N; document.getElementById('MU').value=S.mu;
+  document.getElementById('SIG').value=S.sigma; document.getElementById('RHO').value=S.rho;
+  updateLabels();
+  document.getElementById('autoOrders').checked=true;
+  newGame(); renderMissions();
+  document.querySelector('.tab[data-tab="play"]').click();
+}
+function renderMissionProgress(){
+  const bar=document.getElementById('missionBar'), st=document.getElementById('missionStatus');
+  if(!activeMission){ bar.style.display='none'; st.textContent=''; return; }
+  bar.style.display='block';
+  const pct=Math.min(100, G.period/activeMission.horizon*100);
+  bar.querySelector('i').style.width=pct+'%';
+  st.innerHTML=`<b>${activeMission.emoji} ${activeMission.name}</b> — period ${G.period} / ${activeMission.horizon}`;
+  if(G.period>=activeMission.horizon){ showScore(); }
+}
+let scoreShown=false;
+function showScore(){
+  if(scoreShown) return; scoreShown=true;
+  const m=activeMission, s=missionStats(); const pass=m.test(s);
+  // star rating: based on how far past target / service kept
+  let stars=1; if(pass)stars=2; if(pass&&s.cFill>=95)stars=3; if(pass&&s.invSave>=60&&s.cFill>=95)stars=3;
+  if(!pass)stars=s.invSave>0?1:0;
+  document.getElementById('scoreEmoji').textContent=pass?'🏆':'🤔';
+  document.getElementById('scoreTitle').textContent=m.name;
+  document.getElementById('scoreVerdict').innerHTML=`<span class="verdict-big ${pass?'pass':'fail'}">${pass?'TARGET MET':'TARGET MISSED'}</span>`;
+  document.getElementById('scoreStars').textContent='★★★☆☆☆'.slice(0,0)+'★'.repeat(stars)+'☆'.repeat(3-stars);
+  document.getElementById('scoreGrid').innerHTML=`
+    <div class="b"><div class="k">Inventory saved by pooling</div><div class="v" style="color:var(--good)">${s.invSave.toFixed(0)}%</div></div>
+    <div class="b"><div class="k">Profit advantage</div><div class="v">${s.profitAdv>=0?'+':''}${s.profitAdv.toFixed(0)}%</div></div>
+    <div class="b"><div class="k">Centralized fill rate</div><div class="v">${s.cFill.toFixed(0)}%</div></div>
+    <div class="b"><div class="k">Avg inventory (cen vs dec)</div><div class="v">${Math.round(s.cAvgInv)}<span class="muted" style="font-size:13px"> vs ${Math.round(s.sAvgInv)}</span></div></div>`;
+  // prediction result
+  const pred=document.getElementById('scorePred');
+  if(userPrediction){
+    const right=userPrediction===m.correct;
+    const chose=m.predOpts.find(o=>o.k===userPrediction);
+    pred.innerHTML=`<div class="pred-result ${right?'ok':'no'}">${right?'✓ Your prediction was spot on':'✗ Not quite what you predicted'} — you chose “${chose.label.replace(' (correct)','')}”. ${right?'':'See the takeaway below.'}</div>`;
+  } else pred.innerHTML='';
+  document.getElementById('scoreLesson').innerHTML='<b>Takeaway:</b> '+m.lesson;
+  // timestamp for the printable certificate
+  const now=new Date();
+  document.getElementById('stampLine').textContent='Completed '+now.toLocaleString()+'  ·  Conditions: n='+S.N+', σ='+S.sigma+', ρ='+S.rho.toFixed(1)+', service '+S.svc+'%';
+  document.getElementById('score').classList.add('show');
+}
+
+/* ---------------- insights tab ---------------- */
+function renderInsights(){
+  const zz=z(); const sp=sigmaPooled();
+  const ssEach=zz*S.sigma*Math.sqrt(S.lead);
+  const ssAllSep=S.N*ssEach;
+  const ssPool=zz*sp*Math.sqrt(S.lead);
+  const save=ssAllSep?(1-ssPool/ssAllSep)*100:0;
+  document.getElementById('ssTable').innerHTML=`
+    <thead><tr><th>Measure</th><th>Value</th></tr></thead><tbody>
+    <tr><td>Safety factor z (at ${S.svc}%)</td><td>${zz.toFixed(2)}</td></tr>
+    <tr><td>Safety stock per retailer</td><td>${num(ssEach)}</td></tr>
+    <tr><td class="soloc">Decentralized total (n × each)</td><td class="soloc">${num(ssAllSep)}</td></tr>
+    <tr><td>σ pooled = σ·√(n+n(n−1)ρ)</td><td>${sp.toFixed(0)}</td></tr>
+    <tr><td class="poolc">Centralized (pooled) safety stock</td><td class="poolc">${num(ssPool)}</td></tr>
+    <tr><td><b>Safety stock saved by pooling</b></td><td><b style="color:var(--good)">${save.toFixed(0)}%</b></td></tr>
+    </tbody>`;
+  document.getElementById('ssSummary').innerHTML=
+    `At n=${S.N}, σ=${S.sigma}, ρ=${S.rho.toFixed(1)}: pooling cuts safety stock from <b>${num(ssAllSep)}</b> to <b>${num(ssPool)}</b> units for the same ${S.svc}% service level.`;
+  renderRhoChart();
+}
+function renderRhoChart(){
+  const W=380,H=190,pad=34;
+  const zz=z(); const n=S.N;
+  const pts=[]; for(let r=-1;r<=1.0001;r+=0.05){
+    const rr=Math.max(r,-1/(n-1)+1e-9);
+    const sp=S.sigma*Math.sqrt(Math.max(0,n*(1+(n-1)*rr)));
+    const ssPool=zz*sp*Math.sqrt(S.lead);
+    const ssSep=n*zz*S.sigma*Math.sqrt(S.lead);
+    pts.push({r, save:Math.max(0,(1-ssPool/ssSep)*100)});
+  }
+  const sx=r=>pad+(r+1)/2*(W-pad-10);
+  const sy=v=>H-pad-(v/100)*(H-pad-12);
+  const poly=pts.map(p=>sx(p.r)+','+sy(p.save)).join(' ');
+  const curRr=Math.max(S.rho,-1/(n-1)+1e-9);
+  const curSp=S.sigma*Math.sqrt(Math.max(0,n*(1+(n-1)*curRr)));
+  const curSave=Math.max(0,(1-(zz*curSp*Math.sqrt(S.lead))/(n*zz*S.sigma*Math.sqrt(S.lead)))*100);
+  document.getElementById('rhoChart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%">
+    <line x1="${pad}" y1="${sy(0)}" x2="${W-10}" y2="${sy(0)}" stroke="#e7ebf3"/>
+    <line x1="${sx(0)}" y1="12" x2="${sx(0)}" y2="${sy(0)}" stroke="#e7ebf3" stroke-dasharray="3 3"/>
+    <polyline fill="none" stroke="var(--primary)" stroke-width="2.5" points="${poly}"/>
+    <circle cx="${sx(S.rho)}" cy="${sy(curSave)}" r="6" fill="var(--pool)" stroke="#fff" stroke-width="2"/>
+    <text x="${sx(-1)}" y="${H-8}" font-size="10" fill="#6c7689">ρ=−1</text>
+    <text x="${sx(0)}" y="${H-8}" font-size="10" fill="#6c7689" text-anchor="middle">0</text>
+    <text x="${sx(1)}" y="${H-8}" font-size="10" fill="#6c7689" text-anchor="end">+1</text>
+    <text x="2" y="${sy(100)+4}" font-size="10" fill="#6c7689">100%</text>
+    <text x="2" y="${sy(0)}" font-size="10" fill="#6c7689">0%</text>
+    <text x="${sx(S.rho)+10}" y="${sy(curSave)-6}" font-size="11" font-weight="700" fill="var(--pool)">${curSave.toFixed(0)}% saved</text>
+  </svg>`;
+}
+
+/* ---------------- compare tab (sensitivity small-multiples) ---------------- */
+// analytic safety-stock model (matches the Insights tab; uses √L)
+function zOf(svc){ return invNorm(svc/100); }
+function sigPooledP(n,sig,rho){ const rr=Math.max(rho,-1/(n-1)+1e-9); return sig*Math.sqrt(Math.max(0,n*(1+(n-1)*rr))); }
+function ssSepP(n,sig,svc,L){ return n*zOf(svc)*sig*Math.sqrt(L); }
+function ssPoolP(n,sig,rho,svc,L){ return zOf(svc)*sigPooledP(n,sig,rho)*Math.sqrt(L); }
+function savePctP(n,rho){ const rr=Math.max(rho,-1/(n-1)+1e-9); return Math.max(0,(1-Math.sqrt(Math.max(0,(1+(n-1)*rr)/n)))*100); }
+function rangeArr(a,b,st){ const o=[]; for(let v=a;v<=b+1e-9;v+=st) o.push(+v.toFixed(4)); return o; }
+
+function miniSVG(cfg){
+  const W=360,H=150,padL=36,padR=12,padT=12,padB=22;
+  const allY=cfg.series.flatMap(s=>s.y);
+  let ymin=cfg.ymin!=null?cfg.ymin:Math.min(0,...allY);
+  let ymax=cfg.ymax!=null?cfg.ymax:Math.max(...allY,1); if(ymax<=ymin)ymax=ymin+1;
+  const sx=x=>padL+(x-cfg.xmin)/((cfg.xmax-cfg.xmin)||1)*(W-padL-padR);
+  const sy=v=>H-padB-(v-ymin)/((ymax-ymin)||1)*(H-padT-padB);
+  let s='';
+  if(cfg.markX!=null) s+=`<line x1="${sx(cfg.markX)}" y1="${padT}" x2="${sx(cfg.markX)}" y2="${H-padB}" stroke="#cbd5e6" stroke-dasharray="3 3"/>`;
+  cfg.series.forEach(se=>{
+    const pts=se.x.map((x,i)=>sx(x)+','+sy(se.y[i])).join(' ');
+    s+=`<polyline fill="none" stroke="${se.color}" stroke-width="2.5" points="${pts}"/>`;
+  });
+  if(cfg.mark) s+=`<circle cx="${sx(cfg.mark.x)}" cy="${sy(cfg.mark.y)}" r="5" fill="${cfg.mark.color||'#1b2333'}" stroke="#fff" stroke-width="2"/>`;
+  const yf=cfg.yfmt||(v=>Math.round(v));
+  const baseY=sy(ymin<0?0:ymin);
+  const xticks=cfg.xticks||[{x:cfg.xmin,label:cfg.xmin},{x:(cfg.xmin+cfg.xmax)/2,label:((cfg.xmin+cfg.xmax)/2)},{x:cfg.xmax,label:cfg.xmax}];
+  const xlab=xticks.map((t,i)=>`<text x="${sx(t.x)}" y="${H-6}" font-size="10" fill="#6c7689" text-anchor="${i===0?'start':i===xticks.length-1?'end':'middle'}">${t.label}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+    <line x1="${padL}" y1="${baseY}" x2="${W-padR}" y2="${baseY}" stroke="#e7ebf3"/>
+    ${s}
+    <text x="2" y="${sy(ymax)+8}" font-size="10" fill="#6c7689">${yf(ymax)}</text>
+    <text x="2" y="${baseY}" font-size="10" fill="#6c7689">${yf(ymin<0?0:ymin)}</text>
+    ${xlab}</svg>`;
+}
+function cmpCard(swept,title,svg,take){
+  return `<div class="chartcard"><div class="swept">${swept}</div><h3>${title}</h3>
+    <div class="chartbox">${svg}</div><div class="take">${take}</div></div>`;
+}
+function renderCompare(){
+  const n=S.N, sig=S.sigma, rho=S.rho, svc=S.svc, L=S.lead, hold=S.hold;
+  document.getElementById('cmpSummary').textContent=`held fixed: n=${n}, σ=${sig}, ρ=${rho.toFixed(1)}, service ${svc}%, lead ${L}, holding $${hold.toFixed(1)}`;
+  const pct=v=>Math.round(v)+'%';
+  const cards=[];
+
+  // 1) DEMAND — savings% vs correlation ρ
+  { const xs=rangeArr(-1,1,0.05), ys=xs.map(r=>savePctP(n,r));
+    cards.push(cmpCard('Demand · correlation ρ','Pooling savings vs correlation',
+      miniSVG({xmin:-1,xmax:1,ymin:0,ymax:100,series:[{x:xs,y:ys,color:'var(--primary)'}],
+        mark:{x:rho,y:savePctP(n,rho),color:'var(--pool)'},
+        xticks:[{x:-1,label:'−1'},{x:0,label:'0'},{x:1,label:'+1'}],yfmt:pct}),
+      `At ρ=${rho.toFixed(1)} pooling cuts safety stock <b>${savePctP(n,rho).toFixed(0)}%</b>. The more negatively correlated, the bigger the win.`)); }
+
+  // 2) DEMAND — savings% vs number of retailers n
+  { const xs=rangeArr(2,12,1), ys=xs.map(x=>savePctP(x,rho));
+    cards.push(cmpCard('Demand · # retailers n','Pooling savings vs locations pooled',
+      miniSVG({xmin:2,xmax:12,ymin:0,ymax:100,series:[{x:xs,y:ys,color:'var(--pool)'}],
+        mark:{x:n,y:savePctP(n,rho),color:'var(--primary)'},
+        xticks:[{x:2,label:'2'},{x:7,label:'7'},{x:12,label:'12'}],yfmt:pct}),
+      `Pooling ${n} locations saves <b>${savePctP(n,rho).toFixed(0)}%</b>. More locations → more benefit (the √n law), with diminishing returns.`)); }
+
+  // 3) DEMAND — safety stock (pooled vs separate) vs variability σ
+  { const xs=rangeArr(5,120,5);
+    cards.push(cmpCard('Demand · variability σ','Safety stock vs demand variability',
+      miniSVG({xmin:5,xmax:120,markX:sig,
+        series:[{x:xs,y:xs.map(x=>ssSepP(n,x,svc,L)),color:'var(--solo)'},
+                {x:xs,y:xs.map(x=>ssPoolP(n,x,rho,svc,L)),color:'var(--pool)'}],
+        xticks:[{x:5,label:'5'},{x:60,label:'60'},{x:120,label:'120'}]}),
+      `More variable demand widens the gap — pooling saves more <i>units</i> as σ rises (the % stays the same).`)); }
+
+  // 4) POLICY — safety stock vs target service level
+  { const xs=rangeArr(70,99,1);
+    cards.push(cmpCard('Policy · service level','Safety stock vs target service',
+      miniSVG({xmin:70,xmax:99,markX:svc,
+        series:[{x:xs,y:xs.map(x=>ssSepP(n,sig,x,L)),color:'var(--solo)'},
+                {x:xs,y:xs.map(x=>ssPoolP(n,sig,rho,x,L)),color:'var(--pool)'}],
+        xticks:[{x:70,label:'70%'},{x:85,label:'85%'},{x:99,label:'99%'}]}),
+      `Chasing higher service inflates safety stock fast in both — but the pooled system needs far less to hit the same target.`)); }
+
+  // 5) POLICY — safety stock vs lead time
+  { const xs=rangeArr(1,6,0.5);
+    cards.push(cmpCard('Policy · lead time L','Safety stock vs lead time',
+      miniSVG({xmin:1,xmax:6,markX:L,
+        series:[{x:xs,y:xs.map(x=>ssSepP(n,sig,svc,x)),color:'var(--solo)'},
+                {x:xs,y:xs.map(x=>ssPoolP(n,sig,rho,svc,x)),color:'var(--pool)'}],
+        xticks:[{x:1,label:'1'},{x:3.5,label:'3.5'},{x:6,label:'6'}]}),
+      `Longer lead times raise safety stock as √L in both systems; centralizing keeps the requirement lower throughout.`)); }
+
+  // 6) ECONOMIC — holding cost saved per period vs holding rate
+  { const xs=rangeArr(0.2,5,0.2);
+    const unitsSaved=ssSepP(n,sig,svc,L)-ssPoolP(n,sig,rho,svc,L);
+    cards.push(cmpCard('Economic · holding rate','Holding cost saved per period',
+      miniSVG({xmin:0.2,xmax:5,ymin:0,series:[{x:xs,y:xs.map(x=>unitsSaved*x),color:'var(--good)'}],
+        mark:{x:hold,y:unitsSaved*hold,color:'var(--good)'},
+        xticks:[{x:0.2,label:'$0.2'},{x:2.6,label:'$2.6'},{x:5,label:'$5'}],yfmt:v=>'$'+Math.round(v)}),
+      `Pooling frees ~<b>${Math.round(unitsSaved)}</b> units of safety stock; at $${hold.toFixed(1)}/unit that's <b>$${Math.round(unitsSaved*hold)}</b> saved every period.`)); }
+
+  document.getElementById('charts').innerHTML=cards.join('');
+}
+
+/* ---------------- UI wiring ---------------- */
+function bindSlider(id,key,fmt,extra){
+  const el=document.getElementById(id);
+  el.addEventListener('input',()=>{ S[key]=parseFloat(el.value); updateLabels(); if(extra)extra(); });
+}
+function updateLabels(){
+  document.getElementById('vN').textContent=S.N;
+  document.getElementById('vMu').textContent=S.mu;
+  document.getElementById('vSig').textContent=S.sigma;
+  document.getElementById('vRho').textContent=S.rho.toFixed(1);
+  document.getElementById('vPrice').textContent='$'+S.price;
+  document.getElementById('vCost').textContent='$'+S.cost;
+  document.getElementById('vHold').textContent='$'+S.hold.toFixed(1);
+  document.getElementById('vLead').textContent=S.lead;
+  document.getElementById('vSvc').textContent=S.svc+'%';
+  document.getElementById('zVal').textContent=z().toFixed(2);
+  document.getElementById('cvHint').textContent='Coefficient of variation (σ/μ) = '+(S.sigma/S.mu).toFixed(2);
+  const rh=document.getElementById('rhoHint');
+  if(S.rho<=-0.4) rh.textContent='Negatively correlated — demands offset; pooling is most powerful.';
+  else if(S.rho>=0.4) rh.textContent='Positively correlated — demands move together; pooling barely helps.';
+  else rh.textContent='Roughly independent — moderate pooling benefit (the √n law).';
+}
+['N:N','MU:mu','SIG:sigma','RHO:rho','PRICE:price','COST:cost','HOLD:hold','LEAD:lead','SVC:svc']
+  .forEach(s=>{const[id,key]=s.split(':');bindSlider(id,key);});
+
+const PRESETS={
+  indep:{rho:0,sigma:40}, neg:{rho:-0.8,sigma:40}, pos:{rho:0.8,sigma:40}, vol:{rho:0,sigma:70,mu:100}
+};
+document.querySelectorAll('.preset').forEach(b=>b.addEventListener('click',()=>{
+  const p=PRESETS[b.dataset.preset];
+  Object.assign(S,p);
+  document.getElementById('RHO').value=S.rho;
+  document.getElementById('SIG').value=S.sigma;
+  if(p.mu){document.getElementById('MU').value=S.mu;}
+  updateLabels();
+}));
+
+// tabs
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+  const id=t.dataset.tab; document.getElementById(id).classList.add('active');
+  if(id==='play'){ if(!G)newGame(); else render(); }
+  if(id==='insights') renderInsights();
+  if(id==='compare') renderCompare();
+}));
+document.getElementById('toPlay').addEventListener('click',()=>{
+  document.querySelector('.tab[data-tab="play"]').click();
+});
+document.getElementById('playRound').addEventListener('click',playOne);
+document.getElementById('ff10').addEventListener('click',()=>fastForward(10));
+document.getElementById('ff50').addEventListener('click',()=>fastForward(50));
+document.getElementById('reset').addEventListener('click',newGame);
+document.getElementById('autoOrders').addEventListener('change',renderOrders);
+
+// scorecard buttons
+document.getElementById('scoreClose').addEventListener('click',()=>document.getElementById('score').classList.remove('show'));
+document.getElementById('scoreRetry').addEventListener('click',()=>{
+  document.getElementById('score').classList.remove('show');
+  document.getElementById('missions').scrollIntoView({behavior:'smooth',block:'center'});
+});
+document.getElementById('scorePrint').addEventListener('click',()=>{
+  if(!document.getElementById('studentName').value.trim()){
+    document.getElementById('studentName').focus(); document.getElementById('studentName').placeholder='Enter your name first…'; return;
+  }
+  window.print();
+});
+// predict-first skip
+document.getElementById('predSkip').addEventListener('click',()=>{
+  userPrediction=null;
+  document.getElementById('predict').classList.remove('show');
+  if(pendingMission) launchMission(pendingMission);
+});
+
+/* ---- URL presets (still honored if conditions are passed as query params) ---- */
+function applyUrlPreset(){
+  const p=new URLSearchParams(location.search); if(![...p.keys()].length) return false;
+  const map={n:'N',mu:'mu',sigma:'sigma',rho:'rho',price:'price',cost:'cost',hold:'hold',lead:'lead',svc:'svc'};
+  Object.entries(map).forEach(([q,k])=>{ if(p.has(q)) S[k]=parseFloat(p.get(q)); });
+  // push values into sliders
+  document.getElementById('N').value=S.N; document.getElementById('MU').value=S.mu;
+  document.getElementById('SIG').value=S.sigma; document.getElementById('RHO').value=S.rho;
+  document.getElementById('PRICE').value=S.price; document.getElementById('COST').value=S.cost;
+  document.getElementById('HOLD').value=S.hold; document.getElementById('LEAD').value=S.lead;
+  document.getElementById('SVC').value=S.svc;
+  updateLabels();
+  return p.get('play')==='1';
+}
+
+/* ---- walkthrough tour ---- */
+const TOUR=[
+  {e:'🎯', t:'What is risk pooling?', b:'You run two supply chains facing the SAME customer demand. One pools all inventory in a single warehouse (centralized); the other stocks each store separately (decentralized). The question: which needs less inventory for the same service?'},
+  {e:'🎛️', t:'1 · Set the conditions', b:'On the first tab, tune demand variability and — most importantly — the correlation between retailers. Or hit a one-click scenario. This is how you explore pooling “under various conditions”.'},
+  {e:'🎮', t:'2 · Play or take a mission', b:'Play period by period, or pick a Mission with a target to beat. Watch the scoreboard: the pooled warehouse should hit the same fill rate while holding far less inventory.'},
+  {e:'⚖️', t:'The big idea', b:'Pooling works because high demand at one store offsets low demand at another. Negative correlation → huge savings. Positive correlation → pooling barely helps. The Insights tab shows the exact math.'}
+];
+let tStep=0;
+function showTour(){ document.getElementById('tour').classList.add('show'); renderTour(); }
+function renderTour(){
+  const s=TOUR[tStep];
+  document.getElementById('tourEmoji').textContent=s.e;
+  document.getElementById('tourTitle').textContent=s.t;
+  document.getElementById('tourBody').textContent=s.b;
+  document.getElementById('tourDots').innerHTML=TOUR.map((_,i)=>`<i class="${i===tStep?'on':''}"></i>`).join('');
+  document.getElementById('tourBack').style.visibility=tStep===0?'hidden':'visible';
+  document.getElementById('tourNext').textContent=tStep===TOUR.length-1?'Start →':'Next';
+}
+function endTour(){ document.getElementById('tour').classList.remove('show'); try{localStorage.setItem('rpg_seen','1');}catch(e){} }
+document.getElementById('helpBtn').addEventListener('click',()=>{tStep=0;showTour();});
+document.getElementById('tourSkip').addEventListener('click',endTour);
+document.getElementById('tourBack').addEventListener('click',()=>{if(tStep>0){tStep--;renderTour();}});
+document.getElementById('tourNext').addEventListener('click',()=>{
+  if(tStep<TOUR.length-1){tStep++;renderTour();}
+  else{ endTour(); document.querySelector('.tab[data-tab="play"]').click(); }
+});
+
+renderMissions();
+updateLabels();
+// apply preset from URL query params (if any)
+const gotoGame=applyUrlPreset();
+if(gotoGame){ document.querySelector('.tab[data-tab="play"]').click(); }
+// first-visit walkthrough (skip if arriving via a preset link straight to the game)
+try{ if(!localStorage.getItem('rpg_seen') && !gotoGame) showTour(); }catch(e){ if(!gotoGame) showTour(); }
+</script>
+</body>
+</html>
